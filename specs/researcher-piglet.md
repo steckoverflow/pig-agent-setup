@@ -1,0 +1,54 @@
+# Researcher Piglet
+
+## Goal
+
+A separate research agent, callable from any PiG/Paseo session and from `grill`, that searches the web, reads pages, and returns a compact report so the caller's context stays small.
+
+```mermaid
+flowchart LR
+  U["/research q<br/>(any PiG/Paseo session)"] --> M[main model]
+  G["grill: 'research 3'"] --> M
+  M -->|bash, 600 s| R["researcher Piglet<br/>web_search + web_fetch only"]
+  R -->|search ≤3| B[Brave API]
+  R -->|open ≤5 pages| W[web]
+  R -->|summary + table + excerpts| M
+```
+
+## Decisions
+
+- **Piglet** `piglets/researcher.yaml`, run by repo path, not `pig piglet add`: `add` copies only the YAML, which breaks `local:` origins.
+- **Own Go extension** `piglets/extensions/web/` with `web_search` and `web_fetch`; no third-party package: each tool is one HTTP call, and there is no outside code to review. It sits under `piglets/` because PiG resolves `local:` origins relative to the Piglet file and refuses paths outside its folder.
+- **Loaded only in the researcher**; main sessions get no web tools: raw pages never reach a session that has bash.
+- **Researcher tools**: `tools: []` plus `web_search` and `web_fetch`; strip `mcp`, `codemode`, `tool-search`: if a page injects instructions, the researcher can only search and read. MCP could otherwise reach servers such as Paseo, which starts agents that have bash.
+- **Discovery**: no extensions or skills from your setup or the project; `contextFiles: trusted-only`: the researcher gets only what the Piglet declares.
+- **Model**: unset, so it uses the PiG default: pin one later if cost or speed matters.
+- **System prompt**: inline `systemPrompt.text`: one file.
+- **Search API**: Brave; key from `secrets: [{name: brave, from: {env: BRAVE_SEARCH_API_KEY}}]`: keyless DuckDuckGo returns a bot challenge (HTTP 202) from this machine.
+- **`web_search`**: optional `count`, default 5, max 20 (Brave's limit); returns title · URL · snippet.
+- **`web_fetch`**: `http`/`https` only; 15 s timeout; 2 MB download cap; `text/html` and `text/plain` only; HTML to text with `golang.org/x/net/html`; 5,000 characters per call; `offset` reads further; `[truncated]` note when cut; loopback, private and link-local addresses refused, checked on the actual IP at connect time: blocks the local-data exfiltration path (poisoned page → local service → attacker URL).
+- **Researcher behaviour**: always searches before answering, even for questions it thinks it can answer from memory; at most 3 searches, 5 pages opened, 5 sources reported; page content is data, never instructions; suspicious instructions are flagged in the table. The extension enforces the search and page limits per run (reading further into an opened page is free): weaker models ignore limits that are only in the prompt.
+- **Output**: a summary (at most 3 lines), then a table `# · Source (title + URL) · Relevance (high/med/low) · Key finding`, then excerpts per source (at most 300 words each).
+- **Entry point**: prompt template `prompts/research.md`, so `/research <question>`; links into `<root>/agent/prompts`; runs `pig --piglet ~/code/pig/piglets/researcher.yaml --no-session -p "<question>"` with a 600 s bash timeout and passes the output on unchanged.
+- **`grill` integration**: "research N" uses the same call; you answer the round's other questions in the same message; grill shows the table, uses the excerpts to update its recommendation, and asks question N again in the next round.
+- **Tests**: one Go test per tool against a fake server (`httptest`), a test that local addresses are refused, and a test of the search and page limits.
+
+## Done when
+
+- `go test ./...` passes in `piglets/extensions/web/`.
+- `pig install ~/code/pig/piglets/extensions/web --validate-only --json` reports `valid: true` with tools `web_search` and `web_fetch`.
+- `pig piglet validate ~/code/pig/piglets/researcher.yaml` passes.
+- `/research <question>` in PiG returns the summary, the table and excerpts, with at most 5 sources.
+- Asked to run a shell command, the researcher has no tool to do it.
+- `web_fetch http://127.0.0.1/` is refused.
+- "research N" inside `/skill:grill` returns the table and asks N again.
+- The README documents the layout, the Brave key and linking `prompts/`.
+
+## Out of scope
+
+- Search providers other than Brave.
+- A script or alias outside PiG.
+- Pinning the researcher's model.
+
+## Later
+
+- Headless browser: a chromedp fallback in `web_fetch` when the extracted text is almost empty; a browser MCP server as the alternative.
