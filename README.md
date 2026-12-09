@@ -20,6 +20,7 @@ Piglets run by repo path, not through `pig piglet add`: `add` copies only the YA
 | Skill | What it does |
 |---|---|
 | `grill` | Interviews you in rounds until every decision is settled, then writes `specs/<topic>.md`. "research N" asks the researcher. |
+| `i-have-adhd` | Action-first, numbered, low-tangent replies until "normal mode". |
 
 ## Prompts
 
