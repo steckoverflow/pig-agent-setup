@@ -11,6 +11,10 @@ import (
 )
 
 func TestWebSearch(t *testing.T) {
+	if defaultSearchCount != 10 {
+		t.Fatalf("defaultSearchCount = %d, want 10", defaultSearchCount)
+	}
+
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if got := r.Header.Get("X-Subscription-Token"); got != "test-key" {
 			http.Error(w, "bad token "+got, http.StatusUnauthorized)
@@ -181,6 +185,13 @@ func TestWebFetchRefusesLocalAddresses(t *testing.T) {
 }
 
 func TestBudget(t *testing.T) {
+	if maxSearches != 5 {
+		t.Fatalf("maxSearches = %d, want 5", maxSearches)
+	}
+	if maxPages != 10 {
+		t.Fatalf("maxPages = %d, want 10", maxPages)
+	}
+
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/res/v1/web/search" {
 			fmt.Fprint(w, `{"web":{"results":[]}}`)

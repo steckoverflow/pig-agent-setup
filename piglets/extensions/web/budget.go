@@ -8,8 +8,8 @@ import (
 )
 
 const (
-	maxSearches = 3
-	maxPages    = 5
+	maxSearches = 5
+	maxPages    = 10
 )
 
 // budget enforces the researcher's limits in code, so a model that ignores

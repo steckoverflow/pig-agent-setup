@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	defaultSearchCount = 5
+	defaultSearchCount = 10
 	maxSearchCount     = 20 // Brave's limit
 )
 

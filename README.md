@@ -32,7 +32,7 @@ Piglets run by repo path, not through `pig piglet add`: `add` copies only the YA
 
 | Piglet | What it does |
 |---|---|
-| `researcher` | Searches the web (Brave), reads up to 5 pages, returns a summary, a source table and excerpts. Its only tools are `web_search` and `web_fetch` (`piglets/extensions/web`): no bash, no file tools, no MCP, no codemode. `web_fetch` refuses loopback, private and link-local addresses. Spec: `specs/researcher-piglet.md`. |
+| `researcher` | Broadly searches the web (Brave), reads up to 10 pages, and returns a detailed summary, recommended next sites, a source table and excerpts for the main agent. Its only tools are `web_search` and `web_fetch` (`piglets/extensions/web`): no bash, no file tools, no MCP, no codemode. `web_fetch` refuses loopback, private and link-local addresses. Spec: `specs/researcher-piglet.md`. |
 
 Run it directly:
 
