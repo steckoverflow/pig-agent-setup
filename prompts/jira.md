@@ -7,17 +7,17 @@ Use the Jira MCP tools to list my open issues. Do not summarize my request back 
 
 ## 1. Find the issues
 
-Run a JQL search (e.g. `jira_search`) for all issues assigned to me that are not closed, and fetch every page of results until there are none left:
+Run a JQL search (e.g. `jira_search`) for all issues assigned to me that are open (not resolved), and fetch every page of results until there are none left. Query by status *category*, never by status name — names differ per Jira instance and an unknown name makes the search fail:
 
 ```jql
-assignee = currentUser() AND status not in ("Done", "Archived")
+assignee = currentUser() AND statusCategory != "Done"
 ```
 
 If additional filters were requested, fold them into the JQL as extra `AND` conditions:
 
 <extra-filters>$ARGUMENTS</extra-filters>
 
-If the JQL fails (e.g. a status name does not exist on this instance), list the available statuses and retry with the correct spelling.
+If the JQL fails, retry using status categories instead of status names: `statusCategory != "Done"` (categories are "To Do", "In Progress", "Done").
 
 ## 2. Build the table
 
@@ -38,7 +38,7 @@ After the table, print one line: the total number of open issues and how they sp
 
 ## Rules
 
-- Never include issues whose status is "Done" or "Archived".
+- Never include issues whose status category is "Done" (or that are otherwise closed/resolved).
 - Never include issues not assigned to me unless I explicitly ask (an extra JQL filter counts as asking).
 - The table must be valid markdown and the links must use the full browse URL for this instance.
 - If there are no open issues, say so instead of printing an empty table.
